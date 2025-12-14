@@ -1,0 +1,66 @@
+# Original Tasks
+- import python script to search YT videos 
+- Make it exept search and output the urls in the terminal
+- Make videos rendered in the app main page
+- Impleament search in the app
+
+---------------
+
+# Developer Implementation Guide
+
+## 1. Custom Search Playlist
+**Goal:** Compose a playlist based on custom search parameters, bypassing standard YouTube algorithm results.
+
+### Backend (Python Integration)
+1.  **Setup Python Environment**:
+    *   Create a `backend_python` directory in the project root.
+    *   Set up a virtual environment and install dependencies (e.g., `flask`, `flask-cors`, `google-api-python-client`).
+2.  **Create Search Endpoint**:
+    *   Develop a Flask route `/api/search` that accepts parameters (query, duration, upload_date, etc.).
+    *   Implement the search logic:
+        *   Use **YouTube Data API v3** `search().list` method.
+        *   Apply custom filters logic here (e.g., filter out shorts, specific channels, or keyword exclusion).
+    *   Format the output to match the JSON structure expected by `SearchPage.js` (refer to `video_rows` in `db.json`).
+3.  **Playlist Composition**:
+    *   Implement logic to rank or sort the results based on the user's "custom params" rather than YouTube's default relevance.
+
+### Frontend (React)
+1.  **Add Search Filters UI**:
+    *   In `src/components/SearchPage.js`, add input fields or a filter modal for the new parameters.
+    *   Manage these filters using React `useState`.
+2.  **Integrate with Python Backend**:
+    *   Modify the `useEffect` hook in `SearchPage.js`.
+    *   Replace the mock call `axios.get("http://localhost:5000/search_page")` with your new endpoint:
+        ```javascript
+        axios.get(`http://localhost:8000/api/search`, { params: { q: inputSearch, ...filters } })
+        ```
+    *   Ensure `backend/db.json` structure is mimicked by the Python API response.
+3.  **Display Results**:
+    *   Map the response data to the `VideoRow` component.
+
+## 2. CSV Upload for Recommendations
+**Goal:** Upload a CSV of video URLs to appear in the "Recommended Videos" section.
+
+### Frontend (React)
+1.  **Add Upload Component**:
+    *   Create a new component `src/components/CsvUploader.js`.
+    *   Add a file input `<input type="file" accept=".csv" />`.
+    *   Place this component in `Sidebar.js` or `Header.js`.
+2.  **Parse CSV**:
+    *   Use a library like `papaparse` to parse the uploaded file in the browser.
+    *   Extract video URLs or Video IDs from the CSV rows.
+3.  **Fetch Video Metadata**:
+    *   Since the CSV likely only has URLs, you need metadata (title, thumbnail, channel) to display them.
+    *   **Action**: Send the list of Video IDs to a new backend endpoint (e.g., `/api/resolve_videos`).
+4.  **Update Recommendations State**:
+    *   In `src/components/RecommendedVideos.js`, modify the data fetching logic.
+    *   Fetch the resolved custom videos and merge them with the default recommendations.
+    *   **Priority**: Prepend the CSV-sourced videos to the `videos` array so they appear first.
+
+### Backend (Python)
+1.  **Resolve Video Metadata**:
+    *   Create an endpoint `/api/resolve_videos` that accepts a list of Video IDs.
+    *   Use `videos().list(id=..., part="snippet,statistics")` from YouTube Data API to fetch details for these IDs.
+    *   Return the data in the format expected by `VideoCard.js`.
+
+
